@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text File Viewer - PDF Text Extractor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-container {
+            padding: 2rem 0;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .card-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 2rem;
+            text-align: center;
+        }
+        .text-content {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 2rem;
+            white-space: pre-wrap;
+            font-family: 'Noto Sans Devanagari', 'Segoe UI', system-ui;
+            font-size: 16px;
+            line-height: 1.6;
+            max-height: 70vh;
+            overflow-y: auto;
+            word-wrap: break-word;
+            position: relative;
+        }
+        .btn-custom {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            color: white;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 0.5rem;
+        }
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+            text-decoration: none;
+        }
+        .file-info {
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+        .file-info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .file-info-item:last-child {
+            margin-bottom: 0;
+        }
+        .file-info-label {
+            font-weight: bold;
+            color: #495057;
+        }
+        .file-info-value {
+            color: #6c757d;
+        }
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+        .word-count {
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            color: #495057;
+        }
+        .toolbar {
+            position: sticky;
+            top: 0;
+            background: white;
+            padding: 1rem;
+            border-bottom: 1px solid #e9ecef;
+            z-index: 100;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+        .font-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .font-size-control {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .font-size-btn {
+            background: #e9ecef;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .font-size-btn:hover {
+            background: #dee2e6;
+        }
+        .search-box {
+            position: relative;
+            min-width: 250px;
+        }
+        .search-input {
+            border-radius: 20px;
+            padding-left: 40px;
+        }
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        .highlight {
+            background-color: yellow;
+            padding: 1px 2px;
+            border-radius: 2px;
+        }
+        .highlight.current {
+            background-color: orange;
+        }
+        .search-results {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            font-size: 12px;
+            color: #6c757d;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+<!-- Back Button -->
+<a href="/" class="btn btn-custom back-btn">
+    <i class="fas fa-arrow-left"></i> Back to Home
+</a>
+
+<div class="container main-container">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card">
+                <div class="card-header">
+                    <h2>
+                        <i class="fas fa-file-alt"></i>
+                        Text File Viewer
+                    </h2>
+                    <p class="mb-0 mt-2" th:if="${filename}">
+                        Viewing: <strong th:text="${filename}">filename.txt</strong>
+                    </p>
+                </div>
+                <div class="card-body">
+                    <!-- Error Display -->
+                    <div th:if="${error}" class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Error:</strong> <span th:text="${error}"></span>
+                    </div>
+
+                    <!-- File Info -->
+                    <div th:if="${filename and !error}" class="file-info">
+                        <div class="file-info-item">
+                            <span class="file-info-label">
+                                <i class="fas fa-file"></i> Filename:
+                            </span>
+                            <span class="file-info-value" th:text="${filename}"></span>
+                        </div>
+                        <div class="file-info-item">
+                            <span class="file-info-label">
+                                <i class="fas fa-weight"></i> File Size:
+                            </span>
+                            <span class="file-info-value">
+                                <span th:text="${#numbers.formatDecimal(fileSize/1024, 0, 2)}"></span> KB
+                                (<span th:text="${fileSize}"></span> bytes)
+                            </span>
+                        </div>
+                        <div class="file-info-item">
+                            <span class="file-info-label">
+                                <i class="fas fa-font"></i> Character Count:
+                            </span>
+                            <span class="file-info-value" id="charCount" th:text="${#strings.length(content)}"></span>
+                        </div>
+                    </div>
+
+                    <!-- Toolbar -->
+                    <div th:if="${content and !error}" class="toolbar">
+                        <!-- Search -->
+                        <div class="search-box">
+                            <div class="input-group">
+                                <span class="search-icon">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text" 
+                                       class="form-control search-input" 
+                                       id="searchInput" 
+                                       placeholder="Search text..."
+                                       onkeyup="searchText()"
+                                       onkeydown="handleSearchKeydown(event)">
+                                <div class="search-results" id="searchResults" style="display: none;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Font Controls -->
+                        <div class="font-controls">
+                            <span>Font Size:</span>
+                            <div class="font-size-control">
+                                <button class="font-size-btn" onclick="changeFontSize(-1)" title="Decrease font size">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <span id="fontSize">16px</span>
+                                <button class="font-size-btn" onclick="changeFontSize(1)" title="Increase font size">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <button onclick="copyToClipboard()" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <button onclick="selectAllText()" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-check-square"></i> Select All
+                        </button>
+                    </div>
+
+                    <!-- Text Content -->
+                    <div th:if="${content and !error}" class="position-relative">
+                        <div id="textContent" 
+                             class="text-content"
+                             th:text="${content}">
+                        </div>
+                        <div class="word-count" id="wordCount"></div>
+                    </div>
+
+                    <!-- No Content Message -->
+                    <div th:if="${!content and !error}" class="text-center text-muted py-5">
+                        <i class="fas fa-file-alt fa-3x mb-3"></i>
+                        <p>No file specified. Use the URL parameter ?file=/path/to/your/file.txt</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let currentFontSize = 16;
+    let searchMatches = [];
+    let currentMatchIndex = -1;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        updateWordCount();
+    });
+
+    function updateWordCount() {
+        const textContent = document.getElementById('textContent');
+        const wordCountElement = document.getElementById('wordCount');
+        
+        if (textContent && wordCountElement) {
+            const text = textContent.textContent || textContent.innerText;
+            const words = text.trim().split(/\s+/).filter(word => word.length > 0);
+            wordCountElement.textContent = `${words.length} words`;
+        }
+    }
+
+    function changeFontSize(change) {
+        currentFontSize += change;
+        if (currentFontSize < 10) currentFontSize = 10;
+        if (currentFontSize > 24) currentFontSize = 24;
+        
+        const textContent = document.getElementById('textContent');
+        const fontSizeDisplay = document.getElementById('fontSize');
+        
+        if (textContent) {
+            textContent.style.fontSize = currentFontSize + 'px';
+        }
+        if (fontSizeDisplay) {
+            fontSizeDisplay.textContent = currentFontSize + 'px';
+        }
+    }
+
+    function copyToClipboard() {
+        const textElement = document.getElementById('textContent');
+        const text = textElement.textContent || textElement.innerText;
+
+        navigator.clipboard.writeText(text).then(function() {
+            const btn = event.target.closest('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+            btn.classList.remove('btn-outline-primary');
+            btn.classList.add('btn-success');
+
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.remove('btn-success');
+                btn.classList.add('btn-outline-primary');
+            }, 2000);
+        }).catch(function(err) {
+            alert('Failed to copy text: ' + err);
+        });
+    }
+
+    function selectAllText() {
+        const textElement = document.getElementById('textContent');
+        if (textElement) {
+            const selection = window.getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(textElement);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+    }
+
+    function searchText() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const textContent = document.getElementById('textContent');
+        const searchResults = document.getElementById('searchResults');
+        
+        if (!textContent) return;
+        
+        // Clear previous highlights
+        clearHighlights();
+        searchMatches = [];
+        currentMatchIndex = -1;
+        
+        if (searchTerm.length < 2) {
+            searchResults.style.display = 'none';
+            return;
+        }
+        
+        const originalText = textContent.textContent || textContent.innerText;
+        const regex = new RegExp(searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        let match;
+        
+        while ((match = regex.exec(originalText)) !== null) {
+            searchMatches.push({
+                start: match.index,
+                end: match.index + match[0].length
+            });
+        }
+        
+        if (searchMatches.length > 0) {
+            highlightMatches(originalText, searchTerm);
+            currentMatchIndex = 0;
+            scrollToMatch(0);
+            
+            searchResults.textContent = `${searchMatches.length} matches found`;
+            searchResults.style.display = 'block';
+        } else {
+            searchResults.textContent = 'No matches found';
+            searchResults.style.display = 'block';
+        }
+    }
+    
+    function clearHighlights() {
+        const textContent = document.getElementById('textContent');
+        if (textContent.dataset.originalText) {
+            textContent.innerHTML = textContent.dataset.originalText;
+        } else {
+            textContent.dataset.originalText = textContent.innerHTML;
+        }
+    }
+    
+    function highlightMatches(text, searchTerm) {
+        const textContent = document.getElementById('textContent');
+        const regex = new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        const highlightedText = text.replace(regex, '<span class="highlight">$1</span>');
+        textContent.innerHTML = highlightedText;
+    }
+    
+    function scrollToMatch(index) {
+        const highlights = document.querySelectorAll('.highlight');
+        if (highlights[index]) {
+            // Remove current highlight from all
+            highlights.forEach(h => h.classList.remove('current'));
+            // Add current to this match
+            highlights[index].classList.add('current');
+            highlights[index].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+    
+    function handleSearchKeydown(event) {
+        if (event.key === 'Enter' && searchMatches.length > 0) {
+            event.preventDefault();
+            if (event.shiftKey) {
+                // Previous match
+                currentMatchIndex = currentMatchIndex > 0 ? currentMatchIndex - 1 : searchMatches.length - 1;
+            } else {
+                // Next match
+                currentMatchIndex = currentMatchIndex < searchMatches.length - 1 ? currentMatchIndex + 1 : 0;
+            }
+            scrollToMatch(currentMatchIndex);
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+server:
+  port: 8084
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+spring:
+  application:
+    name: pdf-text-extractor
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+
+# Tesseract OCR Configuration
+tesseract:
+  data:
+    path: ./tessdata
+
+# Logging
+logging:
+  level:
+    com.pdfextractor: INFO
+    net.sourceforge.tess4j: WARN
+    org.apache.pdfbox: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+  file:
+    name: logs/pdf-extractor.log
+
+# Custom application properties
+app:
+  upload:
+    dir: uploads
+    max-file-size: 52428800  # 50MB in bytes
